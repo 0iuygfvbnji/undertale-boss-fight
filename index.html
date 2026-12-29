@@ -39,15 +39,9 @@ body {
   padding: max(12px, env(safe-area-inset-top)) 8px 30px;
 }
 
-img, button, div {
-  -webkit-user-select: none !important;
-  user-select: none !important;
-  -webkit-touch-callout: none !important;
-  -webkit-user-drag: none !important;
-}
-
 button {
   font-family: inherit;
+  color: white;
 }
 
 #game {
@@ -96,11 +90,12 @@ h1 {
   background: yellow;
 }
 
+/* BLACK BATTLE ARENA */
 #arena {
   width: 100%;
   max-width: 430px;
   height: 260px;
-  background: white;
+  background: black;
   border: 4px solid white;
   margin: 15px auto 10px;
   position: relative;
@@ -156,11 +151,12 @@ h1 {
   max-width: 95%;
 }
 
+/* BLACK DIALOGUE BOX */
 #dialogue {
-  background: white;
-  color: black;
-  border: 4px solid white;
-  outline: 3px solid black;
+  background: black;
+  color: white;
+  border: 3px solid white;
+  outline: none;
   min-height: 65px;
   padding: 15px 10px;
   font-size: 10px;
@@ -180,9 +176,6 @@ h1 {
   margin: 15px auto;
   position: relative;
   touch-action: none !important;
-  -webkit-touch-callout: none !important;
-  -webkit-user-select: none !important;
-  user-select: none !important;
   display: none;
 }
 
@@ -262,7 +255,6 @@ h1 {
 </head>
 
 <body>
-
 <div id="game">
 
 <h1>GARZA BATTLE</h1>
@@ -275,6 +267,7 @@ alt="Garza" draggable="false">
   <span>BOSS HP</span>
   <span id="bossNumber">100/100</span>
 </div>
+
 <div class="bar">
   <div class="fill" id="bossFill"></div>
 </div>
@@ -287,6 +280,7 @@ alt="Garza" draggable="false">
   <span>LV 1</span>
   <span>HP <span id="playerNumber">100/100</span></span>
 </div>
+
 <div class="bar">
   <div class="fill" id="playerFill"></div>
 </div>
@@ -317,19 +311,11 @@ alt="Garza" draggable="false">
 </div>
 
 <script>
-// iPhone Safari restrictions
+// Safari restrictions
 document.addEventListener("contextmenu", e => e.preventDefault());
 document.addEventListener("selectstart", e => e.preventDefault());
 document.addEventListener("dragstart", e => e.preventDefault());
 document.addEventListener("gesturestart", e => e.preventDefault());
-
-document.addEventListener("touchstart", e => {
-  if (e.target.closest("#joystick")) e.preventDefault();
-}, { passive: false });
-
-document.addEventListener("touchmove", e => {
-  if (e.target.closest("#joystick")) e.preventDefault();
-}, { passive: false });
 
 // Game elements
 const arena = document.getElementById("arena");
@@ -395,7 +381,7 @@ function addOption(text, callback) {
   options.appendChild(button);
 }
 
-// Heart positioning
+// Heart
 function setHeartPosition() {
   heartX = arena.clientWidth / 2 - 9;
   heartY = arena.clientHeight / 2 - 9;
@@ -433,6 +419,7 @@ function moveJoystick(event) {
   event.preventDefault();
 
   const rect = joystick.getBoundingClientRect();
+
   let dx = event.clientX - (rect.left + rect.width / 2);
   let dy = event.clientY - (rect.top + rect.height / 2);
 
@@ -497,7 +484,7 @@ function gameLoop() {
   requestAnimationFrame(gameLoop);
 }
 
-// Laser attack
+// Lasers
 function createLaser(attackNumber) {
   return new Promise(resolve => {
     const lockedX = heartX + 9;
@@ -555,7 +542,7 @@ function createLaser(attackNumber) {
   });
 }
 
-// Five lasers
+// Five laser attacks
 async function laserPhase() {
   phase = "attacking";
   joystick.style.display = "block";
@@ -574,7 +561,7 @@ async function laserPhase() {
   await hazardPhase();
 }
 
-// Hazards
+// Paul hazards
 function createHazards() {
   hazards = [];
 
@@ -592,8 +579,8 @@ function createHazards() {
     hazards.push({
       element: img,
       x, y,
-      vx: (Math.random() - 0.5) * 8,
-      vy: (Math.random() - 0.5) * 8,
+      vx: (Math.random() - 0.5) * 14,
+      vy: (Math.random() - 0.5) * 14,
       lastHit: 0
     });
   }
@@ -647,7 +634,7 @@ async function hazardPhase() {
   bossDialogue();
 }
 
-// Dialogue
+// Garza dialogue
 function typeDialogue(text) {
   dialogue.style.display = "block";
   dialogue.textContent = "";
@@ -683,6 +670,7 @@ function bossDialogue() {
 
   setTimeout(() => {
     if (phase !== "dialogue") return;
+
     dialogue.style.display = "none";
     playerTurn();
   }, selected.length * 35 + 1200);
@@ -700,16 +688,18 @@ function playerTurn() {
   showMessage("YOUR TURN. CHOOSE AN ACTION.");
 }
 
-// Fight
+// FIGHT
 document.getElementById("fightButton").addEventListener("click", () => {
   if (phase !== "player") return;
 
   const damage = Math.floor(Math.random() * 6) + 5;
+
   bossHP -= damage;
   fightCount++;
 
   updateHealth();
   clearOptions();
+
   showMessage("YOU DEALT " + damage + " DAMAGE!");
 
   if (bossHP <= 0) {
@@ -902,7 +892,7 @@ document.getElementById("musicButton").addEventListener("click", async () => {
   }
 });
 
-// Start game
+// Start
 updateHealth();
 setHeartPosition();
 gameLoop();
