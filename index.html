@@ -6,7 +6,9 @@
 <title>Boss Battle</title>
 
 <style>
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+}
 
 body {
   margin: 0;
@@ -18,17 +20,19 @@ body {
   user-select: none;
 }
 
-h1 { margin: 8px; }
+h1 {
+  margin: 8px;
+}
 
 #boss {
-  height: 125px;
+  height: 120px;
   display: flex;
   justify-content: center;
   align-items: center;
 }
 
 #boss img {
-  max-height: 120px;
+  max-height: 115px;
   max-width: 85%;
   object-fit: contain;
 }
@@ -37,12 +41,21 @@ h1 { margin: 8px; }
   display: flex;
   justify-content: space-around;
   max-width: 500px;
-  margin: 5px auto;
-  font-size: 17px;
+  margin: 8px auto;
+  font-size: 15px;
 }
 
-#bossHealth { color: #ff5555; }
-#health { color: #ff5555; }
+#health {
+  color: #ff5555;
+}
+
+#bossHealth {
+  color: #ff5555;
+}
+
+#pies {
+  color: #ffcc55;
+}
 
 #arena {
   width: 90%;
@@ -64,7 +77,7 @@ h1 { margin: 8px; }
   left: 50%;
   top: 75%;
   transform: translate(-50%, -50%);
-  z-index: 3;
+  z-index: 5;
   pointer-events: none;
 }
 
@@ -74,7 +87,7 @@ h1 { margin: 8px; }
   width: 100%;
   height: 100%;
   pointer-events: none;
-  z-index: 2;
+  z-index: 4;
 }
 
 #warningLine {
@@ -98,9 +111,18 @@ h1 { margin: 8px; }
   opacity: 0;
 }
 
+.hazard {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  pointer-events: none;
+  z-index: 3;
+}
+
 #message {
-  min-height: 28px;
-  margin: 8px;
+  min-height: 35px;
+  margin: 10px;
   font-size: 16px;
 }
 
@@ -124,17 +146,21 @@ h1 { margin: 8px; }
 
 .menuButton img {
   width: 100%;
-  height: auto;
   display: block;
   object-fit: contain;
 }
 
-.menuButton:active {
+.menuButton:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.menuButton:not(:disabled):active {
   transform: scale(0.92);
 }
 
 #options {
-  min-height: 45px;
+  min-height: 48px;
   margin: 8px auto;
   max-width: 500px;
 }
@@ -155,7 +181,7 @@ h1 { margin: 8px; }
   border: 3px solid #777;
   border-radius: 50%;
   background: #222;
-  margin: 12px auto;
+  margin: 15px auto;
   position: relative;
   touch-action: none;
 }
@@ -182,6 +208,7 @@ h1 { margin: 8px; }
   font-size: 18px;
   margin: 12px;
 }
+
 </style>
 </head>
 
@@ -195,11 +222,14 @@ h1 { margin: 8px; }
 </div>
 
 <div class="stats">
-  <span>PLAYER HP: <span id="health">5</span>/5</span>
-  <span>BOSS HP: <span id="bossHealth">100</span></span>
+  <span>PLAYER: <span id="health">100</span>/100</span>
+  <span>BOSS: <span id="bossHealth">100</span>/100</span>
 </div>
 
+<p id="pies">PIES: 3/3</p>
+
 <div id="arena">
+
   <div id="heart">♥</div>
 
   <svg id="laserLayer">
@@ -207,26 +237,29 @@ h1 { margin: 8px; }
     <line id="laserLine"/>
     <circle id="targetMarker" r="12"/>
   </svg>
+
 </div>
 
 <p id="message">The battle begins...</p>
 
 <div id="menu">
-  <button class="menuButton" onclick="fight()">
+
+  <button class="menuButton" id="fightButton" onclick="fight()" disabled>
     <img src="IMG_2783.jpeg" alt="FIGHT">
   </button>
 
-  <button class="menuButton" onclick="showAct()">
+  <button class="menuButton" id="actButton" onclick="showAct()" disabled>
     <img src="IMG_2784.jpeg" alt="ACT">
   </button>
 
-  <button class="menuButton" onclick="showItems()">
+  <button class="menuButton" id="itemButton" onclick="showItems()" disabled>
     <img src="IMG_2787.png" alt="ITEM">
   </button>
 
-  <button class="menuButton" onclick="showMercy()">
+  <button class="menuButton" id="mercyButton" onclick="showMercy()" disabled>
     <img src="IMG_2786.png" alt="MERCY">
   </button>
+
 </div>
 
 <div id="options"></div>
@@ -240,6 +273,9 @@ h1 { margin: 8px; }
 </button>
 
 <script>
+
+// GAME ELEMENTS
+
 const arena = document.getElementById("arena");
 const heart = document.getElementById("heart");
 const joystick = document.getElementById("joystick");
@@ -252,50 +288,52 @@ const targetMarker = document.getElementById("targetMarker");
 const message = document.getElementById("message");
 const options = document.getElementById("options");
 
+const menuButtons = [
+  document.getElementById("fightButton"),
+  document.getElementById("actButton"),
+  document.getElementById("itemButton"),
+  document.getElementById("mercyButton")
+];
+
+// GAME VARIABLES
+
+let playerHP = 100;
+let bossHP = 100;
+let pies = 3;
+let talkCount = 0;
+
 let x = 50;
 let y = 75;
-
-let hp = 5;
-let bossHP = 100;
-let items = 2;
-let talkCount = 0;
 
 let directionX = 0;
 let directionY = 0;
 let joystickActive = false;
 
-let gameOver = false;
-let invulnerable = false;
-let attackTimer = null;
+let phase = "intro";
+let laserCount = 0;
 
-const speed = 190;
-const warningTime = 1500;
+let invulnerable = false;
+let hazards = [];
+
+const playerSpeed = 220;
+const laserWarning = 1500;
+const laserDamage = 15;
+const hazardDamage = 5;
+
+function updateStats() {
+  document.getElementById("health").textContent = playerHP;
+  document.getElementById("bossHealth").textContent = bossHP;
+  document.getElementById("pies").textContent =
+    "PIES: " + pies + "/3";
+}
 
 function updateHeart() {
   heart.style.left = x + "%";
   heart.style.top = y + "%";
 }
 
-function updateStats() {
-  document.getElementById("health").textContent = hp;
-  document.getElementById("bossHealth").textContent = bossHP;
-}
+// JOYSTICK
 
-function moveHeart(deltaTime) {
-  if (!joystickActive || gameOver) return;
-
-  const rect = arena.getBoundingClientRect();
-
-  x += directionX * speed * deltaTime / rect.width * 100;
-  y += directionY * speed * deltaTime / rect.height * 100;
-
-  x = Math.max(5, Math.min(95, x));
-  y = Math.max(5, Math.min(95, y));
-
-  updateHeart();
-}
-
-// Joystick
 function updateJoystick(event) {
   const rect = joystick.getBoundingClientRect();
 
@@ -313,15 +351,15 @@ function updateJoystick(event) {
     dy = dy / distance * maxDistance;
   }
 
-  knob.style.left = `calc(50% + ${dx}px)`;
-  knob.style.top = `calc(50% + ${dy}px)`;
+  knob.style.left = "calc(50% + " + dx + "px)";
+  knob.style.top = "calc(50% + " + dy + "px)";
 
   directionX = dx / maxDistance;
   directionY = dy / maxDistance;
 }
 
 joystick.addEventListener("pointerdown", event => {
-  if (gameOver) return;
+  if (phase !== "lasers" && phase !== "hazards") return;
 
   joystickActive = true;
   joystick.setPointerCapture(event.pointerId);
@@ -336,6 +374,7 @@ function stopJoystick() {
   joystickActive = false;
   directionX = 0;
   directionY = 0;
+
   knob.style.left = "50%";
   knob.style.top = "50%";
 }
@@ -343,160 +382,88 @@ function stopJoystick() {
 joystick.addEventListener("pointerup", stopJoystick);
 joystick.addEventListener("pointercancel", stopJoystick);
 
-// Smooth movement
+// MOVEMENT LOOP
+
 let lastTime = performance.now();
 
 function gameLoop(time) {
-  const deltaTime = Math.min((time - lastTime) / 1000, 0.04);
+  const dt = Math.min((time - lastTime) / 1000, 0.04);
   lastTime = time;
 
-  moveHeart(deltaTime);
+  if (joystickActive &&
+      (phase === "lasers" || phase === "hazards")) {
+
+    const rect = arena.getBoundingClientRect();
+
+    x += directionX * playerSpeed * dt / rect.width * 100;
+    y += directionY * playerSpeed * dt / rect.height * 100;
+
+    x = Math.max(5, Math.min(95, x));
+    y = Math.max(5, Math.min(95, y));
+
+    updateHeart();
+  }
+
+  if (phase === "hazards") {
+    updateHazards(dt);
+  }
+
   requestAnimationFrame(gameLoop);
 }
 
 requestAnimationFrame(gameLoop);
 
-// Menu actions
-function clearOptions() {
-  options.innerHTML = "";
-}
+// PLAYER DAMAGE
 
-function addOption(label, action) {
-  const button = document.createElement("button");
-  button.className = "optionButton";
-  button.textContent = label;
-  button.onclick = action;
-  options.appendChild(button);
-}
+function damagePlayer(amount) {
+  if (invulnerable || phase === "ended") return;
 
-function fight() {
-  if (gameOver) return;
-
-  clearOptions();
-
-  bossHP = Math.max(0, bossHP - 20);
-  updateStats();
-
-  if (bossHP === 0) {
-    winGame();
-    return;
-  }
-
-  message.textContent = "You attacked the boss!";
-
-  setTimeout(() => {
-    if (!gameOver) message.textContent = "The boss is preparing an attack...";
-  }, 1000);
-}
-
-function showAct() {
-  if (gameOver) return;
-
-  clearOptions();
-  message.textContent = "Choose an action.";
-
-  addOption("CHECK", () => {
-    clearOptions();
-    message.textContent = "A mysterious boss. It looks dangerous.";
-  });
-
-  addOption("TALK", () => {
-    clearOptions();
-    talkCount++;
-
-    if (talkCount >= 2) {
-      message.textContent = "The boss seems to be listening...";
-    } else {
-      message.textContent = "You tried talking to the boss.";
-    }
-  });
-}
-
-function showItems() {
-  if (gameOver) return;
-
-  clearOptions();
-  message.textContent = "Choose an item.";
-
-  addOption("HEALING PIE (" + items + ")", () => {
-    if (items <= 0) {
-      message.textContent = "You have no healing pies left!";
-      return;
-    }
-
-    if (hp >= 5) {
-      message.textContent = "Your HP is already full!";
-      return;
-    }
-
-    items--;
-    hp = Math.min(5, hp + 2);
-
-    updateStats();
-    clearOptions();
-
-    message.textContent = "You ate a pie. You recovered HP!";
-  });
-}
-
-function showMercy() {
-  if (gameOver) return;
-
-  clearOptions();
-  message.textContent = "Choose what to do.";
-
-  addOption("SPARE", () => {
-    clearOptions();
-
-    if (talkCount >= 2 || bossHP <= 20) {
-      gameOver = true;
-      message.textContent = "YOU SPARED THE BOSS. YOU WIN!";
-      stopJoystick();
-      document.getElementById("restart").style.display = "inline-block";
-    } else {
-      message.textContent = "The boss isn't ready to be spared.";
-    }
-  });
-
-  addOption("FLEE", () => {
-    clearOptions();
-    message.textContent = "You couldn't escape!";
-  });
-}
-
-// Player damage
-function takeDamage() {
-  if (invulnerable || gameOver) return;
-
-  hp--;
+  playerHP = Math.max(0, playerHP - amount);
   updateStats();
 
   invulnerable = true;
-  message.textContent = "YOU GOT HIT!";
-
   heart.style.color = "white";
 
-  if (hp <= 0) {
-    gameOver = true;
-    message.textContent = "GAME OVER";
-    stopJoystick();
-    document.getElementById("restart").style.display = "inline-block";
+  if (playerHP <= 0) {
+    endGame("YOU LOST!");
     return;
   }
 
   setTimeout(() => {
     invulnerable = false;
     heart.style.color = "red";
+  }, 650);
+}
+
+// BOSS ROUND
+
+function startBossRound() {
+  if (phase === "ended") return;
+
+  phase = "lasers";
+  laserCount = 0;
+
+  stopJoystick();
+  clearOptions();
+  setMenuEnabled(false);
+
+  message.textContent = "THE BOSS IS ATTACKING!";
+
+  setTimeout(() => {
+    if (phase === "lasers") startLaserAttack();
   }, 1000);
 }
 
-// Laser attack
+// LASER ATTACKS
+
 function startLaserAttack() {
-  if (gameOver) return;
+  if (phase !== "lasers") return;
+
+  laserCount++;
 
   const rect = arena.getBoundingClientRect();
 
-  // Lock the heart's position when the countdown starts.
+  // Lock the heart position at the beginning of the warning.
   const targetX = x / 100 * rect.width;
   const targetY = y / 100 * rect.height;
 
@@ -515,13 +482,17 @@ function startLaserAttack() {
   targetMarker.style.opacity = "1";
 
   let remaining = 1.5;
-  message.textContent = "LASER INCOMING! 1.5";
+
+  message.textContent =
+    "LASER " + laserCount + "/5 - INCOMING! 1.5";
 
   const countdown = setInterval(() => {
     remaining -= 0.5;
 
     if (remaining > 0) {
-      message.textContent = "LASER INCOMING! " + remaining.toFixed(1);
+      message.textContent =
+        "LASER " + laserCount + "/5 - " +
+        remaining.toFixed(1);
     }
   }, 500);
 
@@ -531,14 +502,14 @@ function startLaserAttack() {
     warningLine.style.opacity = "0";
     targetMarker.style.opacity = "0";
 
-    if (!gameOver) {
+    if (phase === "lasers") {
       fireLaser(originX, originY, targetX, targetY);
     }
-  }, warningTime);
+  }, laserWarning);
 }
 
 function fireLaser(x1, y1, x2, y2) {
-  if (gameOver) return;
+  if (phase !== "lasers") return;
 
   laserLine.setAttribute("x1", x1);
   laserLine.setAttribute("y1", y1);
@@ -546,7 +517,9 @@ function fireLaser(x1, y1, x2, y2) {
   laserLine.setAttribute("y2", y2);
 
   laserLine.style.opacity = "1";
-  message.textContent = "FIRE!";
+
+  message.textContent =
+    "LASER FIRED! (" + laserCount + "/5)";
 
   const rect = arena.getBoundingClientRect();
 
@@ -574,31 +547,318 @@ function fireLaser(x1, y1, x2, y2) {
   );
 
   if (distance < 20) {
-    takeDamage();
+    damagePlayer(laserDamage);
   }
 
   setTimeout(() => {
     laserLine.style.opacity = "0";
-    if (!gameOver) message.textContent = "Get ready...";
-  }, 450);
 
-  attackTimer = setTimeout(() => {
-    if (!gameOver) startLaserAttack();
-  }, 1800);
+    if (phase !== "lasers") return;
+
+    if (laserCount < 5) {
+      setTimeout(startLaserAttack, 500);
+    } else {
+      setTimeout(startHazardPhase, 500);
+    }
+
+  }, 400);
 }
 
-function winGame() {
-  gameOver = true;
-  clearOptions();
+// FLOATING HAZARDS
+
+function startHazardPhase() {
+  if (phase === "ended") return;
+
+  phase = "hazards";
   stopJoystick();
-  message.textContent = "YOU DEFEATED THE BOSS!";
-  document.getElementById("restart").style.display = "inline-block";
+
+  message.textContent =
+    "DODGE THE 10 FLOATING ATTACKS!";
+
+  clearHazards();
+
+  const rect = arena.getBoundingClientRect();
+  const size = 34;
+
+  for (let i = 0; i < 10; i++) {
+
+    const img = document.createElement("img");
+
+    img.src = "IMG_2788.jpeg";
+    img.alt = "Attack";
+    img.className = "hazard";
+
+    arena.appendChild(img);
+
+    const hazard = {
+      element: img,
+      x: size / 2 + Math.random() * (rect.width - size),
+      y: size / 2 + Math.random() * (rect.height - size),
+      vx: (Math.random() < 0.5 ? -1 : 1) *
+          (75 + Math.random() * 100),
+      vy: (Math.random() < 0.5 ? -1 : 1) *
+          (75 + Math.random() * 100),
+      size: size
+    };
+
+    hazards.push(hazard);
+  }
+
+  // Give the player time to dodge.
+  setTimeout(() => {
+    if (phase !== "hazards") return;
+
+    clearHazards();
+    startPlayerTurn();
+
+  }, 9000);
 }
 
-// Start the first laser attack
-setTimeout(startLaserAttack, 2000);
+function updateHazards(dt) {
+  const rect = arena.getBoundingClientRect();
+
+  const heartX = x / 100 * rect.width;
+  const heartY = y / 100 * rect.height;
+
+  hazards.forEach(h => {
+
+    h.x += h.vx * dt;
+    h.y += h.vy * dt;
+
+    const half = h.size / 2;
+
+    // Bounce off arena walls.
+    if (h.x <= half || h.x >= rect.width - half) {
+      h.vx *= -1;
+      h.x = Math.max(half, Math.min(rect.width - half, h.x));
+    }
+
+    if (h.y <= half || h.y >= rect.height - half) {
+      h.vy *= -1;
+      h.y = Math.max(half, Math.min(rect.height - half, h.y));
+    }
+
+    h.element.style.left = (h.x - half) + "px";
+    h.element.style.top = (h.y - half) + "px";
+
+    // Collision with the player's heart.
+    const distance = Math.sqrt(
+      (heartX - h.x) ** 2 +
+      (heartY - h.y) ** 2
+    );
+
+    if (distance < 26) {
+      damagePlayer(hazardDamage);
+    }
+  });
+}
+
+function clearHazards() {
+  hazards.forEach(h => h.element.remove());
+  hazards = [];
+}
+
+// PLAYER TURN
+
+function startPlayerTurn() {
+  if (phase === "ended") return;
+
+  phase = "player";
+
+  stopJoystick();
+  setMenuEnabled(true);
+
+  message.textContent =
+    "YOUR TURN! CHOOSE AN ACTION.";
+
+  clearOptions();
+}
+
+function setMenuEnabled(enabled) {
+  menuButtons.forEach(button => {
+    button.disabled = !enabled;
+  });
+}
+
+function clearOptions() {
+  options.innerHTML = "";
+}
+
+function addOption(label, action) {
+  const button = document.createElement("button");
+
+  button.className = "optionButton";
+  button.textContent = label;
+  button.onclick = action;
+
+  options.appendChild(button);
+}
+
+// FIGHT
+
+function fight() {
+  if (phase !== "player") return;
+
+  const damage = 5 + Math.floor(Math.random() * 6);
+
+  bossHP = Math.max(0, bossHP - damage);
+  updateStats();
+
+  clearOptions();
+  setMenuEnabled(false);
+
+  message.textContent =
+    "YOU HIT THE BOSS FOR " + damage + " DAMAGE!";
+
+  if (bossHP <= 0) {
+    endGame("YOU DEFEATED THE BOSS!");
+    return;
+  }
+
+  setTimeout(startBossRound, 1500);
+}
+
+// ACT
+
+function showAct() {
+  if (phase !== "player") return;
+
+  clearOptions();
+
+  message.textContent = "CHOOSE AN ACTION.";
+
+  addOption("CHECK", () => {
+    clearOptions();
+
+    message.textContent =
+      "BOSS - HP: " + bossHP +
+      "/100. It looks dangerous.";
+
+    addOption("BACK", showAct);
+  });
+
+  addOption("TALK", () => {
+    talkCount++;
+
+    clearOptions();
+
+    message.textContent =
+      "YOU TALKED TO THE BOSS! (" +
+      talkCount + "/3)";
+
+    setTimeout(startBossRound, 1500);
+  });
+
+  addOption("BACK", () => {
+    clearOptions();
+    message.textContent = "YOUR TURN! CHOOSE AN ACTION.";
+  });
+}
+
+// ITEM
+
+function showItems() {
+  if (phase !== "player") return;
+
+  clearOptions();
+
+  message.textContent = "CHOOSE AN ITEM.";
+
+  addOption("PIE (" + pies + ")", () => {
+
+    if (pies <= 0) {
+      message.textContent = "YOU HAVE NO PIES LEFT!";
+      return;
+    }
+
+    if (playerHP >= 100) {
+      message.textContent = "YOUR HP IS ALREADY FULL!";
+      return;
+    }
+
+    pies--;
+
+    playerHP = Math.min(100, playerHP + 20);
+
+    updateStats();
+    clearOptions();
+    setMenuEnabled(false);
+
+    message.textContent =
+      "YOU ATE A PIE! +20 HP.";
+
+    setTimeout(startBossRound, 1500);
+  });
+
+  addOption("BACK", () => {
+    clearOptions();
+    message.textContent = "YOUR TURN! CHOOSE AN ACTION.";
+  });
+}
+
+// MERCY
+
+function showMercy() {
+  if (phase !== "player") return;
+
+  clearOptions();
+
+  message.textContent = "CHOOSE WHAT TO DO.";
+
+  addOption("SPARE", () => {
+    clearOptions();
+
+    if (talkCount >= 3 || bossHP <= 20) {
+      endGame("YOU SPARED THE BOSS!");
+    } else {
+      message.textContent =
+        "THE BOSS ISN'T READY TO BE SPARED.";
+
+      setTimeout(startBossRound, 1500);
+    }
+  });
+
+  addOption("FLEE", () => {
+    endGame("YOU ESCAPED THE BATTLE!");
+  });
+
+  addOption("BACK", () => {
+    clearOptions();
+    message.textContent = "YOUR TURN! CHOOSE AN ACTION.";
+  });
+}
+
+// END GAME
+
+function endGame(text) {
+  phase = "ended";
+  stopJoystick();
+  clearHazards();
+  clearOptions();
+  setMenuEnabled(false);
+
+  warningLine.style.opacity = "0";
+  targetMarker.style.opacity = "0";
+  laserLine.style.opacity = "0";
+
+  message.textContent = text;
+
+  document.getElementById("restart").style.display =
+    "inline-block";
+}
+
+// START GAME
 
 updateStats();
+updateHeart();
+setMenuEnabled(false);
+
+setTimeout(() => {
+  if (phase === "intro") {
+    startBossRound();
+  }
+}, 1500);
+
 </script>
 
 </body>
