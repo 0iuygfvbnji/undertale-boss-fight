@@ -9,9 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
 
 <style>
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
   margin: 0;
@@ -47,30 +45,22 @@ h1 {
   margin: 0 auto 8px;
 }
 
-.stats {
-  width: 100%;
-  max-width: 480px;
-  margin: 8px auto 12px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  font-size: 9px;
-}
-
-.bossHealthBlock {
+/* Boss HP above the battle arena */
+#bossStatus {
+  width: min(92vw, 440px);
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  white-space: nowrap;
+  gap: 10px;
+  margin: 12px auto 8px;
+  font-size: 10px;
 }
 
 #bossHpTrack {
-  width: 75px;
-  height: 12px;
+  width: 170px;
+  height: 15px;
   background: #555;
-  border: 1px solid white;
+  border: 2px solid white;
 }
 
 #bossHpFill {
@@ -79,25 +69,13 @@ h1 {
   background: red;
 }
 
-#playerHpTrack {
-  width: 75px;
-  height: 12px;
-  background: #555;
-  border: 1px solid white;
-}
-
-#hpFill {
-  height: 100%;
-  width: 100%;
-  background: yellow;
-}
-
+/* Battle arena */
 #arena {
   width: min(92vw, 440px);
   height: 270px;
   background: black;
   border: 4px solid white;
-  margin: 12px auto;
+  margin: 0 auto;
   position: relative;
   overflow: hidden;
   touch-action: none;
@@ -113,6 +91,11 @@ h1 {
   transform: translate(-50%, -50%);
   z-index: 5;
   pointer-events: none;
+  transition: filter 0.05s;
+}
+
+#heart.white {
+  filter: brightness(0) invert(1);
 }
 
 #laserLayer {
@@ -126,16 +109,16 @@ h1 {
 
 #warningLine {
   stroke: red;
-  stroke-width: 3;
+  stroke-width: 5;
   stroke-dasharray: 7 5;
   display: none;
 }
 
 #laserLine {
   stroke: #ff2020;
-  stroke-width: 14;
+  stroke-width: 24;
   stroke-linecap: round;
-  filter: drop-shadow(0 0 8px red);
+  filter: drop-shadow(0 0 12px red);
   display: none;
 }
 
@@ -144,13 +127,28 @@ h1 {
   display: none;
 }
 
-.hazard {
-  position: absolute;
-  width: 38px;
-  height: 38px;
-  object-fit: contain;
-  pointer-events: none;
-  z-index: 3;
+/* Player HP below the battle arena */
+#playerStatus {
+  width: min(92vw, 440px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 10px auto 14px;
+  font-size: 10px;
+}
+
+#hpTrack {
+  width: 170px;
+  height: 15px;
+  background: #555;
+  border: 2px solid white;
+}
+
+#hpFill {
+  width: 100%;
+  height: 100%;
+  background: yellow;
 }
 
 #message {
@@ -184,10 +182,6 @@ h1 {
   border: 2px solid orange;
   font-family: inherit;
   font-size: 10px;
-}
-
-.optionButton:disabled {
-  opacity: 0.35;
 }
 
 #actionButtons {
@@ -246,22 +240,21 @@ h1 {
   font-size: 11px;
 }
 
+.hazard {
+  position: absolute;
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+  pointer-events: none;
+  z-index: 3;
+}
+
 @media (max-width: 380px) {
-  h1 {
-    font-size: 16px;
-  }
-
-  #arena {
-    height: 245px;
-  }
-
-  .stats {
-    font-size: 7px;
-  }
-
-  #message {
-    font-size: 9px;
-  }
+  h1 { font-size: 16px; }
+  #arena { height: 245px; }
+  #message { font-size: 9px; }
+  #bossStatus, #playerStatus { font-size: 8px; }
+  #bossHpTrack, #hpTrack { width: 125px; }
 }
 </style>
 </head>
@@ -273,30 +266,19 @@ h1 {
 <button id="musicButton" onclick="toggleMusic()">ENABLE MUSIC</button>
 
 <audio id="battleMusic"
-  src="🔥 Epic Battle Music (No Copyright) Dragon Castle by @Makai-symphony 🇯🇵.mp3"
-  loop preload="auto"></audio>
+src="🔥 Epic Battle Music (No Copyright) Dragon Castle by @Makai-symphony 🇯🇵.mp3"
+loop preload="auto"></audio>
 
 <img id="bossImage"
-  src="copy_E502B5B9-8223-4DEF-BA75-5E939A7DBE1A.png"
-  alt="Garza">
+src="copy_E502B5B9-8223-4DEF-BA75-5E939A7DBE1A.png"
+alt="Garza">
 
-<div class="stats">
-  <div>
-    <div>LV 1</div>
-    <div style="margin-top:8px">HP</div>
-    <div id="playerHpTrack">
-      <div id="hpFill"></div>
-    </div>
-    <div id="health" style="margin-top:6px">100/100</div>
+<div id="bossStatus">
+  <span>BOSS HP</span>
+  <div id="bossHpTrack">
+    <div id="bossHpFill"></div>
   </div>
-
-  <div class="bossHealthBlock">
-    <span>BOSS</span>
-    <div id="bossHpTrack">
-      <div id="bossHpFill"></div>
-    </div>
-    <span id="bossHealth">100/100</span>
-  </div>
+  <span id="bossHealth">100/100</span>
 </div>
 
 <div id="arena">
@@ -305,8 +287,17 @@ h1 {
   <svg id="laserLayer">
     <line id="warningLine"></line>
     <line id="laserLine"></line>
-    <circle id="targetMarker" r="6"></circle>
+    <circle id="targetMarker" r="7"></circle>
   </svg>
+</div>
+
+<div id="playerStatus">
+  <span>LV 1</span>
+  <span>HP</span>
+  <div id="hpTrack">
+    <div id="hpFill"></div>
+  </div>
+  <span id="health">100/100</span>
 </div>
 
 <div id="message">* Garza is watching you...</div>
@@ -315,16 +306,16 @@ h1 {
 
 <div id="actionButtons">
   <img class="actionImage" id="fightButton"
-    src="IMG_2783.jpeg" alt="FIGHT" onclick="fight()">
+  src="IMG_2783.jpeg" alt="FIGHT" onclick="fight()">
 
   <img class="actionImage" id="actButton"
-    src="IMG_2784.jpeg" alt="ACT" onclick="showAct()">
+  src="IMG_2784.jpeg" alt="ACT" onclick="showAct()">
 
   <img class="actionImage" id="itemButton"
-    src="IMG_2789.jpeg" alt="ITEM" onclick="showItems()">
+  src="IMG_2789.jpeg" alt="ITEM" onclick="showItems()">
 
   <img class="actionImage" id="mercyButton"
-    src="IMG_2786.png" alt="MERCY" onclick="showMercy()">
+  src="IMG_2786.png" alt="MERCY" onclick="showMercy()">
 </div>
 
 <div id="joystick">
@@ -422,7 +413,6 @@ function addOption(label, callback) {
 
 function showDialogue(text, callback) {
   clearTimeout(dialogueTimer);
-
   message.textContent = "";
 
   let index = 0;
@@ -447,12 +437,14 @@ function damagePlayer(amount) {
   updateStats();
 
   invulnerable = true;
-  heart.style.opacity = "0.35";
+
+  // Turn the heart white during its 1.5-second immunity period.
+  heart.classList.add("white");
 
   setTimeout(() => {
     invulnerable = false;
-    heart.style.opacity = "1";
-  }, 650);
+    heart.classList.remove("white");
+  }, 1500);
 
   if (playerHP <= 0) {
     endGame("YOU LOST.");
@@ -463,8 +455,9 @@ function gameLoop() {
   if (phase !== "attacking") return;
 
   if (joystickX !== 0 || joystickY !== 0) {
-    heartX += joystickX * 3.8;
-    heartY += joystickY * 3.8;
+    // Faster joystick movement than the previous version.
+    heartX += joystickX * 5.2;
+    heartY += joystickY * 5.2;
 
     const maxX = arena.clientWidth - heart.offsetWidth / 2;
     const maxY = arena.clientHeight - heart.offsetHeight / 2;
@@ -504,10 +497,7 @@ function startBossRound() {
 }
 
 function getHeartPosition() {
-  return {
-    x: heartX,
-    y: heartY
-  };
+  return { x: heartX, y: heartY };
 }
 
 function startLaserAttack(number) {
@@ -524,7 +514,6 @@ function startLaserAttack(number) {
   const height = arena.clientHeight;
 
   const fromLeft = Math.random() < 0.5;
-
   const startX = fromLeft ? 0 : width;
   const startY = Math.random() * height;
 
@@ -541,6 +530,9 @@ function startLaserAttack(number) {
 
   message.textContent =
     "* Laser incoming! " + (number + 1) + "/5";
+
+  // Warning decreases from 1 second to a minimum of 0.8 seconds.
+  const warningTime = Math.max(800, 1000 - number * 50);
 
   setTimeout(() => {
     if (phase !== "attacking") return;
@@ -574,7 +566,7 @@ function startLaserAttack(number) {
       }
     }, 350);
 
-  }, 1500);
+  }, warningTime);
 }
 
 function startHazardPhase() {
@@ -786,12 +778,12 @@ function showItems() {
     }
 
     pies--;
-
     playerHP = Math.min(100, playerHP + 20);
     updateStats();
 
     message.textContent =
       "* You ate a pie. 20 HP restored!";
+
     setMenuEnabled(false);
 
     setTimeout(() => {
@@ -837,7 +829,6 @@ function endGame(text) {
   cancelAnimationFrame(hazardAnimation);
 
   clearHazards();
-
   music.pause();
 
   joystick.style.display = "none";
