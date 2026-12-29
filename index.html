@@ -45,7 +45,7 @@ h1 {
   margin: 0 auto 8px;
 }
 
-/* Boss HP above the battle arena */
+/* Boss HP above the arena */
 #bossStatus {
   width: min(92vw, 440px);
   display: flex;
@@ -83,15 +83,14 @@ h1 {
 
 #heart {
   position: absolute;
-  width: 27px;
-  height: 27px;
+  width: 18px;
+  height: 18px;
   object-fit: contain;
   left: 50%;
   top: 75%;
   transform: translate(-50%, -50%);
   z-index: 5;
   pointer-events: none;
-  transition: filter 0.05s;
 }
 
 #heart.white {
@@ -127,7 +126,7 @@ h1 {
   display: none;
 }
 
-/* Player HP below the battle arena */
+/* Player HP below the arena */
 #playerStatus {
   width: min(92vw, 440px);
   display: flex;
@@ -437,14 +436,13 @@ function damagePlayer(amount) {
   updateStats();
 
   invulnerable = true;
-
-  // Turn the heart white during its 1.5-second immunity period.
   heart.classList.add("white");
 
+  // Immunity lasts 0.5 seconds.
   setTimeout(() => {
     invulnerable = false;
     heart.classList.remove("white");
-  }, 1500);
+  }, 500);
 
   if (playerHP <= 0) {
     endGame("YOU LOST.");
@@ -455,9 +453,9 @@ function gameLoop() {
   if (phase !== "attacking") return;
 
   if (joystickX !== 0 || joystickY !== 0) {
-    // Faster joystick movement than the previous version.
-    heartX += joystickX * 5.2;
-    heartY += joystickY * 5.2;
+    // Faster heart movement.
+    heartX += joystickX * 7;
+    heartY += joystickY * 7;
 
     const maxX = arena.clientWidth - heart.offsetWidth / 2;
     const maxY = arena.clientHeight - heart.offsetHeight / 2;
@@ -531,7 +529,6 @@ function startLaserAttack(number) {
   message.textContent =
     "* Laser incoming! " + (number + 1) + "/5";
 
-  // Warning decreases from 1 second to a minimum of 0.8 seconds.
   const warningTime = Math.max(800, 1000 - number * 50);
 
   setTimeout(() => {
@@ -597,8 +594,8 @@ function startHazardPhase() {
       element: hazard,
       x: x,
       y: y,
-      vx: (Math.random() - 0.5) * 4,
-      vy: (Math.random() - 0.5) * 4
+      vx: (Math.random() - 0.5) * 8,
+      vy: (Math.random() - 0.5) * 8
     });
   }
 
