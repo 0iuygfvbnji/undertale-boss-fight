@@ -2,7 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#000000">
 
 <title>GARZA BATTLE</title>
 
@@ -11,10 +14,11 @@
 
 * {
   box-sizing: border-box;
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+  -webkit-tap-highlight-color: transparent !important;
+  -webkit-user-drag: none !important;
 }
 
 html, body {
@@ -27,17 +31,19 @@ html, body {
   font-family: 'Press Start 2P', monospace;
   overflow-x: hidden;
   touch-action: manipulation;
+  overscroll-behavior: none;
 }
 
 body {
   text-align: center;
-  padding: 12px 8px 30px;
+  padding: max(12px, env(safe-area-inset-top)) 8px 30px;
 }
 
-button, img {
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
+img, button, div {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+  -webkit-user-drag: none !important;
 }
 
 button {
@@ -61,6 +67,7 @@ h1 {
   object-fit: contain;
   margin: 0 auto 10px;
   display: block;
+  pointer-events: none;
 }
 
 .barLabel {
@@ -172,10 +179,10 @@ h1 {
   border-radius: 50%;
   margin: 15px auto;
   position: relative;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
+  touch-action: none !important;
+  -webkit-touch-callout: none !important;
+  -webkit-user-select: none !important;
+  user-select: none !important;
   display: none;
 }
 
@@ -233,23 +240,17 @@ h1 {
   background: #444;
 }
 
-#musicButton {
+#musicButton, #restartButton {
   background: black;
   color: white;
-  border: 1px solid white;
-  padding: 10px;
+  border: 2px solid white;
+  padding: 12px;
   font-size: 9px;
   margin: 8px;
 }
 
 #restartButton {
   display: none;
-  background: black;
-  color: white;
-  border: 2px solid white;
-  padding: 15px;
-  margin: 15px;
-  font-size: 10px;
 }
 
 @media (max-width: 400px) {
@@ -268,7 +269,7 @@ h1 {
 
 <img id="bossImage"
 src="copy_E502B5B9-8223-4DEF-BA75-5E939A7DBE1A.png"
-alt="Garza">
+alt="Garza" draggable="false">
 
 <div class="barLabel">
   <span>BOSS HP</span>
@@ -279,7 +280,7 @@ alt="Garza">
 </div>
 
 <div id="arena">
-  <img id="heart" src="IMG_2790.png" alt="Player heart">
+  <img id="heart" src="IMG_2790.png" alt="Player heart" draggable="false">
 </div>
 
 <div class="barLabel">
@@ -291,7 +292,6 @@ alt="Garza">
 </div>
 
 <div id="message">A battle has begun.</div>
-
 <div id="dialogue"></div>
 
 <div id="joystick">
@@ -299,10 +299,10 @@ alt="Garza">
 </div>
 
 <div id="actions">
-  <img class="actionButton" id="fightButton" src="IMG_2783.jpeg" alt="FIGHT">
-  <img class="actionButton" id="actButton" src="IMG_2784.jpeg" alt="ACT">
-  <img class="actionButton" id="itemButton" src="IMG_2789.jpeg" alt="ITEM">
-  <img class="actionButton" id="mercyButton" src="IMG_2786.png" alt="MERCY">
+  <img class="actionButton" id="fightButton" src="IMG_2783.jpeg" alt="FIGHT" draggable="false">
+  <img class="actionButton" id="actButton" src="IMG_2784.jpeg" alt="ACT" draggable="false">
+  <img class="actionButton" id="itemButton" src="IMG_2789.jpeg" alt="ITEM" draggable="false">
+  <img class="actionButton" id="mercyButton" src="IMG_2786.png" alt="MERCY" draggable="false">
 </div>
 
 <div id="options"></div>
@@ -317,14 +317,19 @@ alt="Garza">
 </div>
 
 <script>
-// Prevent Safari's long-press copy menu.
-document.addEventListener("contextmenu", event => {
-  event.preventDefault();
-});
+// iPhone Safari restrictions
+document.addEventListener("contextmenu", e => e.preventDefault());
+document.addEventListener("selectstart", e => e.preventDefault());
+document.addEventListener("dragstart", e => e.preventDefault());
+document.addEventListener("gesturestart", e => e.preventDefault());
 
-document.addEventListener("selectstart", event => {
-  event.preventDefault();
-});
+document.addEventListener("touchstart", e => {
+  if (e.target.closest("#joystick")) e.preventDefault();
+}, { passive: false });
+
+document.addEventListener("touchmove", e => {
+  if (e.target.closest("#joystick")) e.preventDefault();
+}, { passive: false });
 
 // Game elements
 const arena = document.getElementById("arena");
@@ -354,26 +359,16 @@ let heartX = 0;
 let heartY = 0;
 
 let hazards = [];
-let gameRunning = true;
 
-const maxHP = 100;
-
-// Health bars
 function updateHealth() {
-  playerHP = Math.max(0, Math.min(maxHP, playerHP));
-  bossHP = Math.max(0, Math.min(maxHP, bossHP));
+  playerHP = Math.max(0, Math.min(100, playerHP));
+  bossHP = Math.max(0, Math.min(100, bossHP));
 
-  document.getElementById("playerNumber").textContent =
-    playerHP + "/100";
+  document.getElementById("playerNumber").textContent = playerHP + "/100";
+  document.getElementById("bossNumber").textContent = bossHP + "/100";
 
-  document.getElementById("bossNumber").textContent =
-    bossHP + "/100";
-
-  document.getElementById("playerFill").style.width =
-    playerHP + "%";
-
-  document.getElementById("bossFill").style.width =
-    bossHP + "%";
+  document.getElementById("playerFill").style.width = playerHP + "%";
+  document.getElementById("bossFill").style.width = bossHP + "%";
 }
 
 function showMessage(text) {
@@ -402,17 +397,17 @@ function addOption(text, callback) {
 
 // Heart positioning
 function setHeartPosition() {
-  heartX = arena.clientWidth / 2;
-  heartY = arena.clientHeight / 2;
+  heartX = arena.clientWidth / 2 - 9;
+  heartY = arena.clientHeight / 2 - 9;
   updateHeart();
 }
 
 function updateHeart() {
-  heart.style.left = heartX + "px";
-  heart.style.top = heartY + "px";
+  heart.style.left = (heartX + 9) + "px";
+  heart.style.top = (heartY + 9) + "px";
 }
 
-// Player damage
+// Damage
 function damagePlayer(amount) {
   if (invulnerable || phase !== "attacking") return;
 
@@ -427,12 +422,10 @@ function damagePlayer(amount) {
     heart.classList.remove("hit");
   }, 500);
 
-  if (playerHP <= 0) {
-    endGame("YOU DIED.");
-  }
+  if (playerHP <= 0) endGame("YOU DIED.");
 }
 
-// Joystick controls - Safari/iPhone compatible
+// Joystick
 function moveJoystick(event) {
   if (!joystickActive || phase !== "attacking") return;
   if (event.pointerId !== activePointerId) return;
@@ -440,12 +433,8 @@ function moveJoystick(event) {
   event.preventDefault();
 
   const rect = joystick.getBoundingClientRect();
-
-  const centerX = rect.left + rect.width / 2;
-  const centerY = rect.top + rect.height / 2;
-
-  let dx = event.clientX - centerX;
-  let dy = event.clientY - centerY;
+  let dx = event.clientX - (rect.left + rect.width / 2);
+  let dy = event.clientY - (rect.top + rect.height / 2);
 
   const maxDistance = 35;
   const distance = Math.hypot(dx, dy);
@@ -463,14 +452,11 @@ function moveJoystick(event) {
 }
 
 function stopJoystick(event) {
-  if (
-    activePointerId !== null &&
-    event.pointerId !== activePointerId
-  ) return;
+  if (activePointerId !== null &&
+      event.pointerId !== activePointerId) return;
 
   joystickActive = false;
   activePointerId = null;
-
   joystickX = 0;
   joystickY = 0;
 
@@ -495,20 +481,16 @@ joystick.addEventListener("pointerup", stopJoystick);
 joystick.addEventListener("pointercancel", stopJoystick);
 joystick.addEventListener("lostpointercapture", stopJoystick);
 
-// Keep the heart inside the arena
+// Game loop
 function gameLoop() {
   if (phase === "attacking") {
     heartX += joystickX * 7;
     heartY += joystickY * 7;
 
-    const maxX = arena.clientWidth - 18;
-    const maxY = arena.clientHeight - 18;
-
-    heartX = Math.max(0, Math.min(maxX, heartX));
-    heartY = Math.max(0, Math.min(maxY, heartY));
+    heartX = Math.max(0, Math.min(arena.clientWidth - 18, heartX));
+    heartY = Math.max(0, Math.min(arena.clientHeight - 18, heartY));
 
     updateHeart();
-
     updateHazards();
   }
 
@@ -516,31 +498,25 @@ function gameLoop() {
 }
 
 // Laser attack
-function createLaser() {
+function createLaser(attackNumber) {
   return new Promise(resolve => {
     const lockedX = heartX + 9;
     const lockedY = heartY + 9;
+    const horizontal = Math.random() < 0.5;
 
     const warning = document.createElement("div");
     warning.className = "laserWarning";
 
-    const horizontal = Math.random() < 0.5;
-
     if (horizontal) {
-      warning.style.left = "0";
-      warning.style.top = (lockedY - 12) + "px";
-      warning.style.width = "100%";
-      warning.style.height = "24px";
+      warning.style.cssText =
+        `left:0;top:${lockedY - 12}px;width:100%;height:24px`;
     } else {
-      warning.style.left = (lockedX - 12) + "px";
-      warning.style.top = "0";
-      warning.style.width = "24px";
-      warning.style.height = "100%";
+      warning.style.cssText =
+        `left:${lockedX - 12}px;top:0;width:24px;height:100%`;
     }
 
     arena.appendChild(warning);
 
-    const attackNumber = window.attackNumber || 0;
     const warningTime = Math.max(0.8, 1 - attackNumber * 0.05);
 
     setTimeout(() => {
@@ -555,29 +531,18 @@ function createLaser() {
       laser.className = "laser";
 
       if (horizontal) {
-        laser.style.left = "0";
-        laser.style.top = (lockedY - 12) + "px";
-        laser.style.width = "100%";
-        laser.style.height = "24px";
+        laser.style.cssText =
+          `left:0;top:${lockedY - 12}px;width:100%;height:24px`;
       } else {
-        laser.style.left = (lockedX - 12) + "px";
-        laser.style.top = "0";
-        laser.style.width = "24px";
-        laser.style.height = "100%";
+        laser.style.cssText =
+          `left:${lockedX - 12}px;top:0;width:24px;height:100%`;
       }
 
       arena.appendChild(laser);
 
-      const heartCenterX = heartX + 9;
-      const heartCenterY = heartY + 9;
-
-      let hit = false;
-
-      if (horizontal) {
-        hit = Math.abs(heartCenterY - lockedY) < 21;
-      } else {
-        hit = Math.abs(heartCenterX - lockedX) < 21;
-      }
+      const hit = horizontal
+        ? Math.abs((heartY + 9) - lockedY) < 21
+        : Math.abs((heartX + 9) - lockedX) < 21;
 
       if (hit) damagePlayer(15);
 
@@ -590,7 +555,7 @@ function createLaser() {
   });
 }
 
-// Five laser attacks
+// Five lasers
 async function laserPhase() {
   phase = "attacking";
   joystick.style.display = "block";
@@ -600,19 +565,16 @@ async function laserPhase() {
   showMessage("DODGE THE LASERS!");
 
   for (let i = 0; i < 5; i++) {
-    if (playerHP <= 0) return;
+    if (playerHP <= 0 || phase === "ended") return;
 
-    window.attackNumber = i;
-    await createLaser();
-
-    if (phase === "ended") return;
+    await createLaser(i);
     await new Promise(resolve => setTimeout(resolve, 250));
   }
 
   await hazardPhase();
 }
 
-// Floating Paul hazards
+// Hazards
 function createHazards() {
   hazards = [];
 
@@ -620,6 +582,7 @@ function createHazards() {
     const img = document.createElement("img");
     img.src = "IMG_2788.jpeg";
     img.className = "hazard";
+    img.draggable = false;
 
     const x = Math.random() * (arena.clientWidth - 40);
     const y = Math.random() * (arena.clientHeight - 40);
@@ -628,10 +591,10 @@ function createHazards() {
 
     hazards.push({
       element: img,
-      x: x,
-      y: y,
+      x, y,
       vx: (Math.random() - 0.5) * 8,
-      vy: (Math.random() - 0.5) * 8
+      vy: (Math.random() - 0.5) * 8,
+      lastHit: 0
     });
   }
 }
@@ -641,13 +604,8 @@ function updateHazards() {
     h.x += h.vx;
     h.y += h.vy;
 
-    if (h.x <= 0 || h.x >= arena.clientWidth - 35) {
-      h.vx *= -1;
-    }
-
-    if (h.y <= 0 || h.y >= arena.clientHeight - 35) {
-      h.vy *= -1;
-    }
+    if (h.x <= 0 || h.x >= arena.clientWidth - 35) h.vx *= -1;
+    if (h.y <= 0 || h.y >= arena.clientHeight - 35) h.vy *= -1;
 
     h.x = Math.max(0, Math.min(arena.clientWidth - 35, h.x));
     h.y = Math.max(0, Math.min(arena.clientHeight - 35, h.y));
@@ -655,22 +613,14 @@ function updateHazards() {
     h.element.style.left = h.x + "px";
     h.element.style.top = h.y + "px";
 
-    const heartCenterX = heartX + 9;
-    const heartCenterY = heartY + 9;
-
-    const hazardCenterX = h.x + 17;
-    const hazardCenterY = h.y + 17;
-
     const distance = Math.hypot(
-      heartCenterX - hazardCenterX,
-      heartCenterY - hazardCenterY
+      heartX + 9 - (h.x + 17),
+      heartY + 9 - (h.y + 17)
     );
 
-    if (distance < 25) {
-      if (!h.lastHit || Date.now() - h.lastHit > 500) {
-        damagePlayer(5);
-        h.lastHit = Date.now();
-      }
+    if (distance < 25 && Date.now() - h.lastHit > 500) {
+      damagePlayer(5);
+      h.lastHit = Date.now();
     }
   });
 }
@@ -690,13 +640,14 @@ async function hazardPhase() {
 
   joystick.style.display = "none";
   joystickActive = false;
+  activePointerId = null;
   joystickX = 0;
   joystickY = 0;
 
   bossDialogue();
 }
 
-// Boss dialogue
+// Dialogue
 function typeDialogue(text) {
   dialogue.style.display = "block";
   dialogue.textContent = "";
@@ -712,9 +663,7 @@ function typeDialogue(text) {
     dialogue.textContent += text[index];
     index++;
 
-    if (index >= text.length) {
-      clearInterval(timer);
-    }
+    if (index >= text.length) clearInterval(timer);
   }, 35);
 }
 
@@ -734,7 +683,6 @@ function bossDialogue() {
 
   setTimeout(() => {
     if (phase !== "dialogue") return;
-
     dialogue.style.display = "none";
     playerTurn();
   }, selected.length * 35 + 1200);
@@ -752,18 +700,16 @@ function playerTurn() {
   showMessage("YOUR TURN. CHOOSE AN ACTION.");
 }
 
-// FIGHT
+// Fight
 document.getElementById("fightButton").addEventListener("click", () => {
   if (phase !== "player") return;
 
   const damage = Math.floor(Math.random() * 6) + 5;
-
   bossHP -= damage;
   fightCount++;
 
   updateHealth();
   clearOptions();
-
   showMessage("YOU DEALT " + damage + " DAMAGE!");
 
   if (bossHP <= 0) {
@@ -800,14 +746,14 @@ document.getElementById("actButton").addEventListener("click", () => {
 
   addOption("CHECK", () => {
     clearOptions();
-    showMessage("GARZA - ATK 20 DEF 10. A tough opponent.");
+    showMessage("GARZA - ATK 20 DEF 10. A TOUGH OPPONENT.");
     setTimeout(() => startBossTurn(), 1500);
   });
 
   addOption("TALK", () => {
     talkCount++;
     clearOptions();
-    showMessage("You talked to Garza. (" + talkCount + "/3)");
+    showMessage("YOU TALKED TO GARZA. (" + talkCount + "/3)");
     setTimeout(() => startBossTurn(), 1500);
   });
 
@@ -836,7 +782,8 @@ document.getElementById("itemButton").addEventListener("click", () => {
       updateHealth();
       clearOptions();
 
-      showMessage("YOU ATE A PIE. RESTORED " + (playerHP - before) + " HP!");
+      showMessage("YOU ATE A PIE. RESTORED " +
+        (playerHP - before) + " HP!");
 
       setTimeout(() => startBossTurn(), 1300);
     });
@@ -887,7 +834,6 @@ function startBossTurn() {
   hideActions();
 
   setHeartPosition();
-
   laserPhase();
 }
 
@@ -897,6 +843,7 @@ function endGame(text) {
 
   joystick.style.display = "none";
   joystickActive = false;
+  activePointerId = null;
   joystickX = 0;
   joystickY = 0;
 
@@ -905,7 +852,6 @@ function endGame(text) {
 
   clearOptions();
   hideActions();
-
   dialogue.style.display = "none";
 
   showMessage(text);
@@ -934,8 +880,8 @@ document.getElementById("restartButton").addEventListener("click", () => {
 
   clearOptions();
   dialogue.style.display = "none";
-
   showActions();
+
   showMessage("A NEW BATTLE BEGINS.");
 
   setTimeout(startBossTurn, 1500);
@@ -956,18 +902,15 @@ document.getElementById("musicButton").addEventListener("click", async () => {
   }
 });
 
-// Start
+// Start game
 updateHealth();
 setHeartPosition();
 gameLoop();
 
 setTimeout(() => {
-  if (phase === "starting") {
-    startBossTurn();
-  }
+  if (phase === "starting") startBossTurn();
 }, 1500);
 
 </script>
-
 </body>
 </html>
