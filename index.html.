@@ -1,0 +1,92 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Boss Battle</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #080808;
+  color: white;
+  font-family: monospace;
+  text-align: center;
+}
+h1 { margin: 18px; }
+#arena {
+  width: 90%;
+  max-width: 500px;
+  height: 340px;
+  border: 4px solid white;
+  margin: 20px auto;
+  position: relative;
+  background: black;
+  overflow: hidden;
+}
+#heart {
+  position: absolute;
+  color: red;
+  font-size: 28px;
+  left: 50%;
+  top: 75%;
+  transform: translate(-50%, -50%);
+}
+#boss { font-size: 65px; margin-top: 20px; }
+#health { color: red; }
+button {
+  background: black;
+  color: white;
+  border: 2px solid white;
+  padding: 15px 22px;
+  margin: 5px;
+  font-size: 18px;
+}
+#controls { margin: 10px auto; }
+#message { min-height: 25px; }
+</style>
+</head>
+<body>
+
+<h1>BOSS BATTLE</h1>
+<div id="boss">☠</div>
+<p> BOSS HP: <span id="health">100</span> </p>
+
+<div id="arena">
+  <div id="heart">♥</div>
+</div>
+
+<p id="message">The battle begins...</p>
+
+<div id="controls">
+  <div><button onclick="move(0,-15)">▲</button></div>
+  <button onclick="move(-15,0)">◀</button>
+  <button onclick="move(0,15)">▼</button>
+  <button onclick="move(15,0)">▶</button>
+</div>
+
+<script>
+let x = 50, y = 75;
+let hp = 100;
+
+function move(dx,dy) {
+  x = Math.max(5,Math.min(95,x+dx));
+  y = Math.max(5,Math.min(95,y+dy));
+
+  document.getElementById("heart").style.left = x+"%";
+  document.getElementById("heart").style.top = y+"%";
+}
+
+function attack() {
+  hp = Math.max(0,hp-10);
+  document.getElementById("health").textContent = hp;
+
+  document.getElementById("message").textContent =
+    hp === 0 ? "YOU WIN!" : "You attacked the boss!";
+}
+
+document.getElementById("boss").onclick = attack;
+</script>
+
+</body>
+</html>
